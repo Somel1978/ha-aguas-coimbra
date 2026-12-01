@@ -12,7 +12,9 @@ API_KEY: Final = "fj894y82-h351-5f11-89f3-u2389ru893n1"
 ENDPOINT_LOGIN: Final = f"{BASE_URL}/login"
 ENDPOINT_SUBSCRIPTIONS: Final = f"{BASE_URL}/Subscription/listSubscriptions"
 ENDPOINT_CONSUMPTION: Final = f"{BASE_URL}/History/consumo/carga"
+ENDPOINT_METERS: Final = f"{BASE_URL}/leituras/getContadores"
 
+# Fallbacks; the real codes come from the meter list (getContadores).
 PRODUCT_CODE: Final = "AG"  # Água
 BRAND_CODE: Final = "AF"
 

@@ -30,7 +30,10 @@ from .api import (
     AguasCoimbraApi,
     AguasCoimbraAuthError,
     AguasCoimbraError,
+    MeterKey,
     Reading,
+    find_meter,
+    meter_numbers,
     parse_readings,
 )
 from .const import (
@@ -90,6 +93,29 @@ class AguasCoimbraCoordinator(DataUpdateCoordinator[AguasCoimbraData]):
         self.subscription_id: str = entry.data[CONF_SUBSCRIPTION_ID]
         self.statistic_id = f"{DOMAIN}:{slugify(self.meter_number)}_water_consumption"
         self.last_raw_sample: dict | None = None
+        self.meter_key = MeterKey(number=self.meter_number)
+        self.meters_raw: list[dict] = []
+        self.last_query: dict | None = None
+
+    async def _async_setup(self) -> None:
+        """Resolve the meter's brand/product codes from the contract."""
+        try:
+            self.meters_raw = await self.api.get_meters(self.subscription_id)
+        except AguasCoimbraAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except AguasCoimbraError as err:
+            _LOGGER.warning("Could not list meters, using default codes: %s", err)
+            return
+        if found := find_meter(self.meters_raw, self.meter_number):
+            self.meter_key = found
+            _LOGGER.debug("Meter resolved: %s", found)
+        else:
+            _LOGGER.warning(
+                "Meter %s not found on contract %s (meters there: %s); using default codes",
+                self.meter_number,
+                self.subscription_id,
+                ", ".join(meter_numbers(self.meters_raw)) or "none",
+            )
 
     async def _async_update_data(self) -> AguasCoimbraData:
         now = dt_util.now()
@@ -110,14 +136,23 @@ class AguasCoimbraCoordinator(DataUpdateCoordinator[AguasCoimbraData]):
         fetch_from = min(dt_util.as_local(resync_from), sensor_from).date()
 
         try:
+            self.last_query = {
+                "meter": self.meter_key.number,
+                "brand": self.meter_key.brand,
+                "product": self.meter_key.product,
+                "subscription": self.subscription_id,
+                "from": fetch_from.isoformat(),
+                "to": now.date().isoformat(),
+            }
             raw = await self.api.get_consumption(
-                self.meter_number, self.subscription_id, fetch_from, now.date()
+                self.meter_key, self.subscription_id, fetch_from, now.date()
             )
         except AguasCoimbraAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except AguasCoimbraError as err:
             raise UpdateFailed(str(err)) from err
 
+        self.last_query["returned"] = len(raw)
         if raw:
             self.last_raw_sample = raw[-1]
         readings = parse_readings(raw, dt_util.get_default_time_zone())

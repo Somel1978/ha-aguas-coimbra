@@ -11,6 +11,7 @@ from custom_components.aguas_coimbra.const import (
     DOMAIN,
     ENDPOINT_CONSUMPTION,
     ENDPOINT_LOGIN,
+    ENDPOINT_METERS,
     ENDPOINT_SUBSCRIPTIONS,
 )
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -48,5 +49,6 @@ def mock_subs(aioclient_mock, subs) -> None:
     aioclient_mock.get(ENDPOINT_SUBSCRIPTIONS, json=subs)
 
 
-def mock_consumption(aioclient_mock, readings) -> None:
+def mock_consumption(aioclient_mock, readings, meters=None) -> None:
+    aioclient_mock.get(ENDPOINT_METERS, json=meters or [])
     aioclient_mock.get(ENDPOINT_CONSUMPTION, json=readings)

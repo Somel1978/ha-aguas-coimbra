@@ -11,7 +11,20 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import AguasCoimbraConfigEntry
 
-TO_REDACT = {CONF_PASSWORD, CONF_USERNAME, "cil", "nif", "email"}
+TO_REDACT = {
+    CONF_PASSWORD,
+    CONF_USERNAME,
+    "cil",
+    "nif",
+    "email",
+    "morada",
+    "address",
+    "nome",
+    "name",
+    "localizacao",
+    "codigoPostal",
+    "telefone",
+}
 
 
 async def async_get_config_entry_diagnostics(
@@ -23,6 +36,9 @@ async def async_get_config_entry_diagnostics(
         "statistic_id": coordinator.statistic_id,
         "last_update_success": coordinator.last_update_success,
         "data": asdict(coordinator.data) if coordinator.data else None,
+        "meter_key": asdict(coordinator.meter_key),
+        "last_query": coordinator.last_query,
+        "meters_on_contract": async_redact_data(coordinator.meters_raw, TO_REDACT),
         "last_raw_reading": async_redact_data(
             coordinator.last_raw_sample or {}, TO_REDACT
         ),

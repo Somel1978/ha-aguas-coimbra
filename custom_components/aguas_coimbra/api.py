@@ -14,6 +14,7 @@ from .const import (
     BRAND_CODE,
     ENDPOINT_CONSUMPTION,
     ENDPOINT_LOGIN,
+    ENDPOINT_METERS,
     ENDPOINT_SUBSCRIPTIONS,
     PRODUCT_CODE,
     REQUEST_TIMEOUT,
@@ -35,6 +36,48 @@ class AguasCoimbraAuthError(AguasCoimbraError):
 
 class AguasCoimbraConnectionError(AguasCoimbraError):
     """Portal unreachable or returned something unexpected."""
+
+
+@dataclass(frozen=True, slots=True)
+class MeterKey:
+    """How the portal identifies a meter in consumption queries."""
+
+    number: str
+    brand: str = BRAND_CODE
+    product: str = PRODUCT_CODE
+
+
+def _norm(value: Any) -> str:
+    return str(value).strip().lstrip("0").lower()
+
+
+def find_meter(meters: list[dict[str, Any]], wanted: str) -> MeterKey | None:
+    """Pick the meter matching `wanted` from a getContadores answer."""
+    for meter in meters:
+        key = meter.get("chaveContador")
+        key = key if isinstance(key, dict) else meter
+        number = key.get("numeroContador")
+        if number is None or _norm(number) != _norm(wanted):
+            continue
+        return MeterKey(
+            number=str(number),
+            brand=str(key.get("codigoMarca") or meter.get("codigoMarca") or BRAND_CODE),
+            product=str(
+                key.get("codigoProduto") or meter.get("codigoProduto") or PRODUCT_CODE
+            ),
+        )
+    return None
+
+
+def meter_numbers(meters: list[dict[str, Any]]) -> list[str]:
+    """Meter numbers in a getContadores answer (for messages)."""
+    out = []
+    for meter in meters:
+        key = meter.get("chaveContador")
+        key = key if isinstance(key, dict) else meter
+        if (number := key.get("numeroContador")) is not None:
+            out.append(str(number))
+    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,16 +184,21 @@ class AguasCoimbraApi:
         data = await self._get(ENDPOINT_SUBSCRIPTIONS)
         return data if isinstance(data, list) else []
 
+    async def get_meters(self, subscription_id: str) -> list[dict[str, Any]]:
+        """Meters on a contract, with the codes consumption queries need."""
+        data = await self._get(ENDPOINT_METERS, {"subscriptionId": subscription_id})
+        return data if isinstance(data, list) else []
+
     async def get_consumption(
-        self, meter_number: str, subscription_id: str, start: date, end: date
+        self, meter: MeterKey, subscription_id: str, start: date, end: date
     ) -> list[dict[str, Any]]:
         """Raw load-curve readings between two dates (inclusive)."""
         data = await self._get(
             ENDPOINT_CONSUMPTION,
             {
-                "codigoMarca": BRAND_CODE,
-                "codigoProduto": PRODUCT_CODE,
-                "numeroContador": meter_number,
+                "codigoMarca": meter.brand,
+                "codigoProduto": meter.product,
+                "numeroContador": meter.number,
                 "subscriptionId": subscription_id,
                 "initialDate": start.isoformat(),
                 "finalDate": end.isoformat(),
