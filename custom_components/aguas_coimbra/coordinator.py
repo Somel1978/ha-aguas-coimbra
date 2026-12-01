@@ -109,6 +109,7 @@ class AguasCoimbraCoordinator(DataUpdateCoordinator[AguasCoimbraData]):
         self.meter_status = MeterStatus()
         self.last_raw_sample: dict | None = None
         self.last_query: dict | None = None
+        self._cost_checked = False
 
     def _set_meter_number(self, number: str) -> None:
         self.meter_number = number
@@ -179,11 +180,14 @@ class AguasCoimbraCoordinator(DataUpdateCoordinator[AguasCoimbraData]):
         now = dt_util.now()
         last_stat = await self._last_statistic(self.statistic_id)
         last_cost = await self._last_statistic(self.cost_statistic_id)
-        if last_cost is None or (
-            last_stat is not None and last_cost["start"] < last_stat["start"]
+        if last_stat is not None and (
+            last_cost is None
+            or last_cost["start"] < last_stat["start"]
+            or await self._cost_history_incomplete(now)
         ):
-            # Cost history missing or behind (e.g. added in an upgrade):
-            # rebuild both from the full initial window.
+            # Cost history missing, behind, or starting later than the volume
+            # history (added in an upgrade): rebuild both from the full window.
+            _LOGGER.info("Rebuilding cost history for %s", self.cost_statistic_id)
             last_stat = None
 
         if last_stat is None:
@@ -260,6 +264,31 @@ class AguasCoimbraCoordinator(DataUpdateCoordinator[AguasCoimbraData]):
         )
         rows = result.get(statistic_id)
         return rows[0] if rows else None
+
+    async def _first_start(self, statistic_id: str, since: datetime) -> float | None:
+        result = await get_instance(self.hass).async_add_executor_job(
+            statistics_during_period,
+            self.hass,
+            since,
+            None,
+            {statistic_id},
+            "day",
+            None,
+            {"sum"},
+        )
+        rows = result.get(statistic_id) or []
+        return rows[0]["start"] if rows else None
+
+    async def _cost_history_incomplete(self, now: datetime) -> bool:
+        if self._cost_checked:
+            return False
+        self._cost_checked = True
+        since = now - timedelta(days=INITIAL_HISTORY_DAYS + 1)
+        volume_first = await self._first_start(self.statistic_id, since)
+        cost_first = await self._first_start(self.cost_statistic_id, since)
+        if volume_first is None:
+            return False
+        return cost_first is None or cost_first > volume_first + 86400
 
     async def _sum_before(self, statistic_id: str, start: datetime) -> float:
         """Running total of the last imported hour before `start` (0 if none)."""

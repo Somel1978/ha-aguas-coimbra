@@ -134,18 +134,27 @@ async def test_cost_backfilled_when_upgrading(
 
     freezer.move_to("2026-12-01T20:00:00+00:00")
     old = dt_util.parse_datetime("2026-11-01T10:00:00+00:00")
-    async_add_external_statistics(
-        hass,
-        StatisticMetaData(
+    last = dt_util.parse_datetime("2026-11-30T10:00:00+00:00")
+
+    def meta(sid, unit, unit_class):
+        return StatisticMetaData(
             mean_type=StatisticMeanType.NONE,
             has_sum=True,
             name=None,
             source="aguas_coimbra",
-            statistic_id="aguas_coimbra:ab12345_water_consumption",
-            unit_class="volume",
-            unit_of_measurement="L",
-        ),
-        [StatisticData(start=dt_util.parse_datetime("2026-11-30T10:00:00+00:00"), state=1, sum=1)],
+            statistic_id=sid,
+            unit_class=unit_class,
+            unit_of_measurement=unit,
+        )
+
+    # Older version: full volume history; cost only for the latest hours.
+    async_add_external_statistics(
+        hass,
+        meta("aguas_coimbra:ab12345_water_consumption", "L", "volume"),
+        [StatisticData(start=old, state=500, sum=500), StatisticData(start=last, state=1, sum=501)],
+    )
+    async_add_external_statistics(
+        hass, meta(COST_ID, "EUR", None), [StatisticData(start=last, state=0.4, sum=0.4)]
     )
     await async_wait_recording_done(hass)
 
