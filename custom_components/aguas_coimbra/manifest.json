@@ -1,0 +1,14 @@
+{
+  "domain": "aguas_coimbra",
+  "name": "Águas de Coimbra",
+  "codeowners": ["@Somel1978"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/Somel1978/ha-aguas-coimbra",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Somel1978/ha-aguas-coimbra/issues",
+  "loggers": ["custom_components.aguas_coimbra"],
+  "requirements": [],
+  "version": "2.0.0"
+}

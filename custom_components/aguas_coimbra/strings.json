@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Águas de Coimbra",
+        "description": "Sign in with your bdigital.aguasdecoimbra.pt account. The meter number is on your bill and on the meter itself.",
+        "data": {
+          "username": "Email",
+          "password": "Password",
+          "meter_number": "Meter number",
+          "subscription_id": "Subscription ID (optional)"
+        },
+        "data_description": {
+          "subscription_id": "Leave empty to find it automatically."
+        }
+      },
+      "pick_subscription": {
+        "title": "Choose the contract",
+        "description": "This account has several contracts. Pick the one the meter belongs to.",
+        "data": {
+          "subscription_id": "Contract"
+        }
+      },
+      "subscription": {
+        "title": "Subscription ID",
+        "description": "The contract could not be found automatically. In the portal, open Leituras with the browser's developer tools (F12 → Network) and copy the subscriptionId parameter from a History/consumo request.",
+        "data": {
+          "subscription_id": "Subscription ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The portal rejected the password for {username}. Enter the current password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong email or password.",
+      "cannot_connect": "Could not reach the Águas de Coimbra portal.",
+      "unknown": "Unexpected error. Check the logs."
+    },
+    "abort": {
+      "already_configured": "This meter is already set up.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_reading_time": {
+        "name": "Last reading time"
+      },
+      "last_reading": {
+        "name": "Last reading"
+      },
+      "yesterday": {
+        "name": "Yesterday"
+      },
+      "last_7_days": {
+        "name": "Last 7 days"
+      },
+      "this_month": {
+        "name": "This month"
+      }
+    }
+  }
+}

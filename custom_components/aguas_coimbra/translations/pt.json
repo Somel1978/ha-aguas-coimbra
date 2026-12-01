@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Águas de Coimbra",
+        "description": "Inicie sessão com a sua conta de bdigital.aguasdecoimbra.pt. O número do contador está na fatura e no próprio contador.",
+        "data": {
+          "username": "Email",
+          "password": "Palavra-passe",
+          "meter_number": "Número do contador",
+          "subscription_id": "ID da subscrição (opcional)"
+        },
+        "data_description": {
+          "subscription_id": "Deixe vazio para o encontrar automaticamente."
+        }
+      },
+      "pick_subscription": {
+        "title": "Escolha o contrato",
+        "description": "Esta conta tem vários contratos. Escolha aquele a que o contador pertence.",
+        "data": {
+          "subscription_id": "Contrato"
+        }
+      },
+      "subscription": {
+        "title": "ID da subscrição",
+        "description": "Não foi possível encontrar o contrato automaticamente. No portal, abra Leituras com as ferramentas de programador do navegador (F12 → Rede) e copie o parâmetro subscriptionId de um pedido History/consumo.",
+        "data": {
+          "subscription_id": "ID da subscrição"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Iniciar sessão novamente",
+        "description": "O portal rejeitou a palavra-passe de {username}. Introduza a palavra-passe atual.",
+        "data": {
+          "password": "Palavra-passe"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Email ou palavra-passe errados.",
+      "cannot_connect": "Não foi possível contactar o portal das Águas de Coimbra.",
+      "unknown": "Erro inesperado. Consulte os registos."
+    },
+    "abort": {
+      "already_configured": "Este contador já está configurado.",
+      "reauth_successful": "Sessão iniciada novamente."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_reading_time": {
+        "name": "Hora da última leitura"
+      },
+      "last_reading": {
+        "name": "Última leitura"
+      },
+      "yesterday": {
+        "name": "Ontem"
+      },
+      "last_7_days": {
+        "name": "Últimos 7 dias"
+      },
+      "this_month": {
+        "name": "Este mês"
+      }
+    }
+  }
+}
