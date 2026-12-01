@@ -3,15 +3,16 @@
     "step": {
       "user": {
         "title": "Águas de Coimbra",
-        "description": "Inicie sessão com a sua conta de bdigital.aguasdecoimbra.pt. O número do contador está na fatura e no próprio contador.",
+        "description": "Inicie sessão com a sua conta de bdigital.aguasdecoimbra.pt. O contrato e o contador são encontrados automaticamente.",
         "data": {
           "username": "Email",
           "password": "Palavra-passe",
-          "meter_number": "Número do contador",
+          "meter_number": "Número do contador (opcional)",
           "subscription_id": "ID da subscrição (opcional)"
         },
         "data_description": {
-          "subscription_id": "Deixe vazio para o encontrar automaticamente."
+          "subscription_id": "Deixe vazio para o encontrar automaticamente.",
+          "meter_number": "Só é preciso se o contrato tiver vários contadores. É o número de série do contador (ex.: 21IA093332), não o número de cliente."
         }
       },
       "pick_subscription": {
@@ -33,6 +34,20 @@
         "description": "O portal rejeitou a palavra-passe de {username}. Introduza a palavra-passe atual.",
         "data": {
           "password": "Palavra-passe"
+        }
+      },
+      "pick_meter": {
+        "title": "Escolha o contador",
+        "description": "Este contrato tem vários contadores.",
+        "data": {
+          "meter_number": "Contador"
+        }
+      },
+      "meter": {
+        "title": "Número do contador",
+        "description": "O portal não indicou os contadores deste contrato. Introduza o número de série do contador.",
+        "data": {
+          "meter_number": "Número do contador"
         }
       }
     },

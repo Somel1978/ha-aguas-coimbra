@@ -9,7 +9,7 @@ Requires Home Assistant 2025.11 or newer.
 1. HACS → ⋮ → **Custom repositories** → add `https://github.com/Somel1978/ha-aguas-coimbra`, category **Integration**.
 2. Download **Águas de Coimbra**, then restart Home Assistant.
 3. **Settings → Devices & services → Add integration → Águas de Coimbra**.
-4. Enter your portal email, password and meter number (on your bill and on the meter). The contract (subscription ID) is found automatically; if your account has several, you pick one.
+4. Enter your portal email and password. The contract and the meter are found automatically; if there are several, you pick one. (If you type a meter number, use the serial printed on the meter, e.g. `21IA093332`, not the client number.)
 
 ## Energy dashboard
 

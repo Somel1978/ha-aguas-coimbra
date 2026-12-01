@@ -33,7 +33,7 @@ from .api import (
     MeterKey,
     Reading,
     find_meter,
-    meter_numbers,
+    meter_keys,
     parse_readings,
 )
 from .const import (
@@ -109,13 +109,39 @@ class AguasCoimbraCoordinator(DataUpdateCoordinator[AguasCoimbraData]):
         if found := find_meter(self.meters_raw, self.meter_number):
             self.meter_key = found
             _LOGGER.debug("Meter resolved: %s", found)
-        else:
+            return
+        available = meter_keys(self.meters_raw)
+        if len(available) == 1:
+            # The configured number isn't the portal's meter number (often the
+            # client/installation number was entered). The contract has one
+            # meter, so it must be that one: adopt it permanently.
+            found = available[0]
             _LOGGER.warning(
-                "Meter %s not found on contract %s (meters there: %s); using default codes",
+                "Meter %s not found on contract %s; using its only meter %s",
                 self.meter_number,
                 self.subscription_id,
-                ", ".join(meter_numbers(self.meters_raw)) or "none",
+                found.number,
             )
+            self._adopt_meter(found)
+            return
+        _LOGGER.warning(
+            "Meter %s not found on contract %s (meters there: %s); using default codes",
+            self.meter_number,
+            self.subscription_id,
+            ", ".join(m.number for m in available) or "none",
+        )
+
+    def _adopt_meter(self, meter: MeterKey) -> None:
+        entry = self.config_entry
+        self.meter_key = meter
+        self.meter_number = meter.number
+        self.statistic_id = f"{DOMAIN}:{slugify(meter.number)}_water_consumption"
+        self.hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_METER_NUMBER: meter.number},
+            title=f"Águas de Coimbra {meter.number}",
+            unique_id=meter.number.lower(),
+        )
 
     async def _async_update_data(self) -> AguasCoimbraData:
         now = dt_util.now()

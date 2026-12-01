@@ -51,33 +51,37 @@ def _norm(value: Any) -> str:
     return str(value).strip().lstrip("0").lower()
 
 
+def meter_keys(meters: list[dict[str, Any]]) -> list[MeterKey]:
+    """All meters in a getContadores answer."""
+    out: list[MeterKey] = []
+    for meter in meters:
+        key = meter.get("chaveContador")
+        key = key if isinstance(key, dict) else meter
+        if (number := key.get("numeroContador")) is None:
+            continue
+        out.append(
+            MeterKey(
+                number=str(number).strip(),
+                brand=str(key.get("codigoMarca") or meter.get("codigoMarca") or BRAND_CODE),
+                product=str(
+                    key.get("codigoProduto") or meter.get("codigoProduto") or PRODUCT_CODE
+                ),
+            )
+        )
+    return out
+
+
 def find_meter(meters: list[dict[str, Any]], wanted: str) -> MeterKey | None:
     """Pick the meter matching `wanted` from a getContadores answer."""
-    for meter in meters:
-        key = meter.get("chaveContador")
-        key = key if isinstance(key, dict) else meter
-        number = key.get("numeroContador")
-        if number is None or _norm(number) != _norm(wanted):
-            continue
-        return MeterKey(
-            number=str(number),
-            brand=str(key.get("codigoMarca") or meter.get("codigoMarca") or BRAND_CODE),
-            product=str(
-                key.get("codigoProduto") or meter.get("codigoProduto") or PRODUCT_CODE
-            ),
-        )
-    return None
+    return next((m for m in meter_keys(meters) if _norm(m.number) == _norm(wanted)), None)
 
 
-def meter_numbers(meters: list[dict[str, Any]]) -> list[str]:
-    """Meter numbers in a getContadores answer (for messages)."""
-    out = []
-    for meter in meters:
-        key = meter.get("chaveContador")
-        key = key if isinstance(key, dict) else meter
-        if (number := key.get("numeroContador")) is not None:
-            out.append(str(number))
-    return out
+def meter_label(meter: dict[str, Any]) -> str:
+    """Human label for a getContadores row."""
+    keys = meter_keys([meter])
+    number = keys[0].number if keys else "?"
+    model = str(meter.get("descMarca") or meter.get("descModelo") or "").strip()
+    return f"{number} – {model}" if model else number
 
 
 @dataclass(frozen=True, slots=True)

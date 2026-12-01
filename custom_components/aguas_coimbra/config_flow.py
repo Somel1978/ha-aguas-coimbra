@@ -20,7 +20,14 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .api import AguasCoimbraApi, AguasCoimbraAuthError, AguasCoimbraError
+from .api import (
+    AguasCoimbraApi,
+    AguasCoimbraAuthError,
+    AguasCoimbraError,
+    find_meter,
+    meter_keys,
+    meter_label,
+)
 from .const import CONF_METER_NUMBER, CONF_SUBSCRIPTION_ID, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,7 +42,7 @@ USER_SCHEMA = vol.Schema(
                 type=TextSelectorType.PASSWORD, autocomplete="current-password"
             )
         ),
-        vol.Required(CONF_METER_NUMBER): str,
+        vol.Optional(CONF_METER_NUMBER): str,
         vol.Optional(CONF_SUBSCRIPTION_ID): str,
     }
 )
@@ -67,6 +74,8 @@ class AguasCoimbraConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
         self._subscriptions: list[dict[str, Any]] = []
+        self._meters: list[dict[str, Any]] = []
+        self._api: AguasCoimbraApi | None = None
 
     async def _login(self, username: str, password: str) -> AguasCoimbraApi:
         api = AguasCoimbraApi(async_get_clientsession(self.hass), username, password)
@@ -78,17 +87,14 @@ class AguasCoimbraConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            meter = user_input[CONF_METER_NUMBER].strip()
-            await self.async_set_unique_id(meter.lower())
-            self._abort_if_unique_id_configured()
             try:
-                api = await self._login(
+                self._api = await self._login(
                     user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
                 )
                 subscriptions = (
                     []
                     if user_input.get(CONF_SUBSCRIPTION_ID)
-                    else await api.get_subscriptions()
+                    else await self._api.get_subscriptions()
                 )
             except AguasCoimbraAuthError:
                 errors["base"] = "invalid_auth"
@@ -101,15 +107,17 @@ class AguasCoimbraConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._data = {
                     CONF_USERNAME: user_input[CONF_USERNAME],
                     CONF_PASSWORD: user_input[CONF_PASSWORD],
-                    CONF_METER_NUMBER: meter,
+                    CONF_METER_NUMBER: (user_input.get(CONF_METER_NUMBER) or "").strip(),
                 }
                 if sub_id := (user_input.get(CONF_SUBSCRIPTION_ID) or "").strip():
-                    return self._create(sub_id)
+                    return await self._resolve_meter(sub_id)
                 self._subscriptions = [
                     s for s in subscriptions if s.get("subscriptionId") is not None
                 ]
                 if len(self._subscriptions) == 1:
-                    return self._create(str(self._subscriptions[0]["subscriptionId"]))
+                    return await self._resolve_meter(
+                        str(self._subscriptions[0]["subscriptionId"])
+                    )
                 if self._subscriptions:
                     return await self.async_step_pick_subscription()
                 return await self.async_step_subscription()
@@ -125,7 +133,7 @@ class AguasCoimbraConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Several contracts on the account: let the user choose."""
         if user_input is not None:
-            return self._create(user_input[CONF_SUBSCRIPTION_ID])
+            return await self._resolve_meter(user_input[CONF_SUBSCRIPTION_ID])
         options = [
             SelectOptionDict(value=str(s["subscriptionId"]), label=_subscription_label(s))
             for s in self._subscriptions
@@ -146,17 +154,71 @@ class AguasCoimbraConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Discovery found nothing: ask for the ID by hand."""
         if user_input is not None:
-            return self._create(user_input[CONF_SUBSCRIPTION_ID].strip())
+            return await self._resolve_meter(user_input[CONF_SUBSCRIPTION_ID].strip())
         return self.async_show_form(
             step_id="subscription",
             data_schema=vol.Schema({vol.Required(CONF_SUBSCRIPTION_ID): str}),
         )
 
-    def _create(self, subscription_id: str) -> ConfigFlowResult:
-        meter = self._data[CONF_METER_NUMBER]
+    async def _resolve_meter(self, subscription_id: str) -> ConfigFlowResult:
+        """Find the portal's meter number on the contract."""
+        self._data[CONF_SUBSCRIPTION_ID] = subscription_id
+        wanted = self._data[CONF_METER_NUMBER]
+        try:
+            assert self._api is not None
+            self._meters = await self._api.get_meters(subscription_id)
+        except AguasCoimbraError:
+            self._meters = []
+        if wanted and (found := find_meter(self._meters, wanted)):
+            return await self._create(found.number)
+        keys = meter_keys(self._meters)
+        if len(keys) == 1:
+            return await self._create(keys[0].number)
+        if keys:
+            return await self.async_step_pick_meter()
+        if wanted:
+            return await self._create(wanted)
+        return await self.async_step_meter()
+
+    async def async_step_pick_meter(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Several meters on the contract: let the user choose."""
+        if user_input is not None:
+            return await self._create(user_input[CONF_METER_NUMBER])
+        options = [
+            SelectOptionDict(value=key.number, label=meter_label(raw))
+            for raw in self._meters
+            for key in meter_keys([raw])
+        ]
+        return self.async_show_form(
+            step_id="pick_meter",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_METER_NUMBER): SelectSelector(
+                        SelectSelectorConfig(options=options)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_meter(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The portal listed no meters: ask for the number by hand."""
+        if user_input is not None:
+            return await self._create(user_input[CONF_METER_NUMBER].strip())
+        return self.async_show_form(
+            step_id="meter",
+            data_schema=vol.Schema({vol.Required(CONF_METER_NUMBER): str}),
+        )
+
+    async def _create(self, meter: str) -> ConfigFlowResult:
+        await self.async_set_unique_id(meter.lower())
+        self._abort_if_unique_id_configured()
         return self.async_create_entry(
             title=f"Águas de Coimbra {meter}",
-            data={**self._data, CONF_SUBSCRIPTION_ID: subscription_id},
+            data={**self._data, CONF_METER_NUMBER: meter},
         )
 
     async def async_step_reauth(

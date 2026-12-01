@@ -3,15 +3,16 @@
     "step": {
       "user": {
         "title": "Águas de Coimbra",
-        "description": "Sign in with your bdigital.aguasdecoimbra.pt account. The meter number is on your bill and on the meter itself.",
+        "description": "Sign in with your bdigital.aguasdecoimbra.pt account. The contract and meter are found automatically.",
         "data": {
           "username": "Email",
           "password": "Password",
-          "meter_number": "Meter number",
+          "meter_number": "Meter number (optional)",
           "subscription_id": "Subscription ID (optional)"
         },
         "data_description": {
-          "subscription_id": "Leave empty to find it automatically."
+          "subscription_id": "Leave empty to find it automatically.",
+          "meter_number": "Only needed if the contract has several meters. It's the serial on the meter (e.g. 21IA093332), not the client number."
         }
       },
       "pick_subscription": {
@@ -33,6 +34,20 @@
         "description": "The portal rejected the password for {username}. Enter the current password.",
         "data": {
           "password": "Password"
+        }
+      },
+      "pick_meter": {
+        "title": "Choose the meter",
+        "description": "This contract has several meters.",
+        "data": {
+          "meter_number": "Meter"
+        }
+      },
+      "meter": {
+        "title": "Meter number",
+        "description": "The portal didn't list the meters on this contract. Enter the serial printed on the meter.",
+        "data": {
+          "meter_number": "Meter number"
         }
       }
     },

@@ -75,6 +75,9 @@ async def test_bad_credentials(hass: HomeAssistant, aioclient_mock):
 
 async def test_already_configured(hass: HomeAssistant, aioclient_mock, entry):
     entry.add_to_hass(hass)
+    mock_login(aioclient_mock)
+    mock_subs(aioclient_mock, [{"subscriptionId": 999}])
+    mock_consumption(aioclient_mock, [])
     result = await _start(hass)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER)
     assert result["type"] is FlowResultType.ABORT
@@ -93,3 +96,57 @@ async def test_reauth(hass: HomeAssistant, aioclient_mock, entry):
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert entry.data[CONF_PASSWORD] == "new"
+
+
+async def test_meter_discovered_from_contract(hass: HomeAssistant, aioclient_mock):
+    mock_login(aioclient_mock)
+    mock_subs(aioclient_mock, [{"subscriptionId": 6148}])
+    mock_consumption(
+        aioclient_mock,
+        [],
+        meters=[{"chaveContador": {"numeroContador": "21IA093332", "codigoMarca": "AF", "codigoProduto": "AG"}}],
+    )
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "a@b.pt", CONF_PASSWORD: "x"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_METER_NUMBER] == "21IA093332"
+    assert result["title"] == "Águas de Coimbra 21IA093332"
+
+
+async def test_wrong_meter_number_replaced_by_only_meter(hass: HomeAssistant, aioclient_mock):
+    mock_login(aioclient_mock)
+    mock_subs(aioclient_mock, [{"subscriptionId": 6148}])
+    mock_consumption(
+        aioclient_mock,
+        [],
+        meters=[{"chaveContador": {"numeroContador": "21IA093332", "codigoMarca": "AF"}}],
+    )
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "a@b.pt", CONF_PASSWORD: "x", CONF_METER_NUMBER: "208196"}
+    )
+    assert result["data"][CONF_METER_NUMBER] == "21IA093332"
+
+
+async def test_several_meters_pick(hass: HomeAssistant, aioclient_mock):
+    mock_login(aioclient_mock)
+    mock_subs(aioclient_mock, [{"subscriptionId": 6148}])
+    mock_consumption(
+        aioclient_mock,
+        [],
+        meters=[
+            {"chaveContador": {"numeroContador": "M1"}, "descMarca": "REG"},
+            {"chaveContador": {"numeroContador": "M2"}},
+        ],
+    )
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "a@b.pt", CONF_PASSWORD: "x"}
+    )
+    assert result["step_id"] == "pick_meter"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_METER_NUMBER: "M2"}
+    )
+    assert result["data"][CONF_METER_NUMBER] == "M2"
