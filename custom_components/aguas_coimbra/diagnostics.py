@@ -34,6 +34,8 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
         "statistic_id": coordinator.statistic_id,
+        "cost_statistic_id": coordinator.cost_statistic_id,
+        "tariff": coordinator.tariff.as_dict(),
         "last_update_success": coordinator.last_update_success,
         "data": asdict(coordinator.data) if coordinator.data else None,
         "meter_key": asdict(coordinator.meter_key),

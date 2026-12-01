@@ -29,6 +29,6 @@ INITIAL_HISTORY_DAYS: Final = 90
 # publishes late (or corrects) still land in the right hour.
 RESYNC_WINDOW: Final = timedelta(days=3)
 # Readings kept in memory for the period sensors.
-SENSOR_HISTORY_DAYS: Final = 40
+SENSOR_HISTORY_DAYS: Final = 70  # covers the current and previous billing cycle
 
 REQUEST_TIMEOUT: Final = 30

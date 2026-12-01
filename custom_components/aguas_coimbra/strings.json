@@ -77,6 +77,38 @@
       },
       "this_month": {
         "name": "This month"
+      },
+      "meter_reading": {
+        "name": "Meter reading"
+      },
+      "billing_period_consumption": {
+        "name": "Billing period consumption"
+      },
+      "billing_period_cost": {
+        "name": "Billing period cost"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tariff",
+        "description": "Prices from your invoice. Defaults are the 2026 general domestic tariff. Band limits are per 30 days and prorated to the billing period.",
+        "data": {
+          "water_band_1": "Water 0–5 m³ (€/m³)",
+          "water_band_2": "Water 5–15 m³ (€/m³)",
+          "water_band_3": "Water 15–25 m³ (€/m³)",
+          "water_band_4": "Water above 25 m³ (€/m³)",
+          "water_fixed_day": "Water fixed (€/day)",
+          "sewer_variable_pct": "Sewerage variable (% of water variable)",
+          "sewer_fixed_day": "Sewerage fixed (€/day)",
+          "waste_variable_m3": "Waste variable (€/m³)",
+          "waste_fixed_day": "Waste availability (€/day)",
+          "waste_mgmt_fee_m3": "Waste management fee (€/m³)",
+          "trh_water_m3": "TRH water (€/m³)",
+          "trh_sewer_m3": "TRH sewerage (€/m³)",
+          "vat_water_pct": "VAT on water (%)"
+        }
       }
     }
   }

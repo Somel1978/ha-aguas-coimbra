@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/Somel1978/ha-aguas-coimbra/issues",
   "loggers": ["custom_components.aguas_coimbra"],
   "requirements": [],
-  "version": "2.1.0"
+  "version": "2.2.0"
 }

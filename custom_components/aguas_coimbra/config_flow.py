@@ -8,10 +8,19 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -29,6 +38,7 @@ from .api import (
     meter_label,
 )
 from .const import CONF_METER_NUMBER, CONF_SUBSCRIPTION_ID, DOMAIN
+from .tariff import Tariff
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,6 +80,11 @@ class AguasCoimbraConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up a water meter."""
 
     VERSION = 2
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> TariffOptionsFlow:
+        return TariffOptionsFlow()
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
@@ -248,3 +263,21 @@ class AguasCoimbraConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={"username": entry.data[CONF_USERNAME]},
         )
+
+
+class TariffOptionsFlow(OptionsFlowWithReload):
+    """Edit tariff prices (they change every year)."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = Tariff.from_options(dict(self.config_entry.options)).as_dict()
+        number = NumberSelector(
+            NumberSelectorConfig(min=0, max=1000, step="any", mode=NumberSelectorMode.BOX)
+        )
+        schema = vol.Schema(
+            {vol.Required(key, default=value): number for key, value in current.items()}
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

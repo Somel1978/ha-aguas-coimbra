@@ -77,6 +77,38 @@
       },
       "this_month": {
         "name": "Este mês"
+      },
+      "meter_reading": {
+        "name": "Leitura do contador"
+      },
+      "billing_period_consumption": {
+        "name": "Consumo do período de faturação"
+      },
+      "billing_period_cost": {
+        "name": "Custo do período de faturação"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tarifário",
+        "description": "Preços da fatura. Os valores por omissão são o tarifário doméstico geral de 2026. Os limites dos escalões são por 30 dias e proporcionais ao período de faturação.",
+        "data": {
+          "water_band_1": "Água 0–5 m³ (€/m³)",
+          "water_band_2": "Água 5–15 m³ (€/m³)",
+          "water_band_3": "Água 15–25 m³ (€/m³)",
+          "water_band_4": "Água acima de 25 m³ (€/m³)",
+          "water_fixed_day": "Água tarifa fixa (€/dia)",
+          "sewer_variable_pct": "Saneamento variável (% da água variável)",
+          "sewer_fixed_day": "Saneamento tarifa fixa (€/dia)",
+          "waste_variable_m3": "Resíduos variável (€/m³)",
+          "waste_fixed_day": "Resíduos disponibilidade (€/dia)",
+          "waste_mgmt_fee_m3": "Taxa de gestão de resíduos (€/m³)",
+          "trh_water_m3": "TRH água (€/m³)",
+          "trh_sewer_m3": "TRH saneamento (€/m³)",
+          "vat_water_pct": "IVA na água (%)"
+        }
       }
     }
   }

@@ -76,6 +76,62 @@ def find_meter(meters: list[dict[str, Any]], wanted: str) -> MeterKey | None:
     return next((m for m in meter_keys(meters) if _norm(m.number) == _norm(wanted)), None)
 
 
+@dataclass(frozen=True, slots=True)
+class MeterStatus:
+    """Register and billing dates the portal reports for a meter."""
+
+    register_m3: float | None = None
+    register_time: datetime | None = None
+    register_origin: str | None = None
+    billed_register_m3: float | None = None
+    last_billed_reading: datetime | None = None
+    next_reading_from: datetime | None = None
+    next_reading_to: datetime | None = None
+
+
+def _ts(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _num(value: Any) -> float | None:
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def meter_status(meter: dict[str, Any]) -> MeterStatus:
+    """Extract register reading and billing dates from a getContadores row."""
+    latest: dict[str, Any] = {}
+    readings = (meter.get("ultimaLeitura") or {}).get("leituras") or []
+    if readings:
+        latest = max(readings, key=lambda r: str(r.get("dataLeitura") or ""))
+    funcs = meter.get("funcoesContador") or []
+    func = funcs[0] if funcs else {}
+    return MeterStatus(
+        register_m3=_num(latest.get("leitura")),
+        register_time=_ts(latest.get("dataLeitura")),
+        register_origin=latest.get("origem"),
+        billed_register_m3=_num(func.get("ultimaLeitura")),
+        last_billed_reading=_ts(func.get("dataUltimaLeitura")),
+        next_reading_from=_ts(func.get("dataInicioComunicacao")),
+        next_reading_to=_ts(func.get("dataFimComunicacao")),
+    )
+
+
+def raw_meter(meters: list[dict[str, Any]], number: str) -> dict[str, Any] | None:
+    """The getContadores row for a meter number."""
+    for meter in meters:
+        if [k for k in meter_keys([meter]) if _norm(k.number) == _norm(number)]:
+            return meter
+    return None
+
+
 def meter_label(meter: dict[str, Any]) -> str:
     """Human label for a getContadores row."""
     keys = meter_keys([meter])
