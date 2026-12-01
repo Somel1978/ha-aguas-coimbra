@@ -178,6 +178,13 @@ class AguasCoimbraCoordinator(DataUpdateCoordinator[AguasCoimbraData]):
     async def _async_update_data(self) -> AguasCoimbraData:
         now = dt_util.now()
         last_stat = await self._last_statistic(self.statistic_id)
+        last_cost = await self._last_statistic(self.cost_statistic_id)
+        if last_cost is None or (
+            last_stat is not None and last_cost["start"] < last_stat["start"]
+        ):
+            # Cost history missing or behind (e.g. added in an upgrade):
+            # rebuild both from the full initial window.
+            last_stat = None
 
         if last_stat is None:
             resync_from = floor_hour(

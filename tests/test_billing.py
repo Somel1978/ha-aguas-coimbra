@@ -115,3 +115,52 @@ async def test_tariff_options(hass: HomeAssistant, aioclient_mock, entry):
     await hass.async_block_till_done()
     assert entry.options["water_band_1"] == 0.65
     assert entry.runtime_data.tariff.water_band_1 == 0.65
+
+
+async def test_cost_backfilled_when_upgrading(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    aioclient_mock,
+    entry,
+    freezer: FrozenDateTimeFactory,
+):
+    """Volume history from an older version exists; cost history must still cover it."""
+    from homeassistant.components.recorder.models import (
+        StatisticData,
+        StatisticMeanType,
+        StatisticMetaData,
+    )
+    from homeassistant.components.recorder.statistics import async_add_external_statistics
+
+    freezer.move_to("2026-12-01T20:00:00+00:00")
+    old = dt_util.parse_datetime("2026-11-01T10:00:00+00:00")
+    async_add_external_statistics(
+        hass,
+        StatisticMetaData(
+            mean_type=StatisticMeanType.NONE,
+            has_sum=True,
+            name=None,
+            source="aguas_coimbra",
+            statistic_id="aguas_coimbra:ab12345_water_consumption",
+            unit_class="volume",
+            unit_of_measurement="L",
+        ),
+        [StatisticData(start=dt_util.parse_datetime("2026-11-30T10:00:00+00:00"), state=1, sum=1)],
+    )
+    await async_wait_recording_done(hass)
+
+    mock_login(aioclient_mock)
+    mock_consumption(
+        aioclient_mock,
+        [r("2026-11-01T10:00:00+00:00", 500), r("2026-11-30T10:00:00+00:00", 1)],
+        meters=[METER_ROW],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+
+    rows = await get_instance(hass).async_add_executor_job(
+        statistics_during_period, hass, old, old + timedelta(hours=1), {COST_ID}, "hour", None, {"state"}
+    )
+    assert rows.get(COST_ID), "cost history was not backfilled"
